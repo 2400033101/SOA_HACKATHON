@@ -1,0 +1,99 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: API-GATEWAY
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Replace this placeholder with your existing JWT secret.
+          secret-key: "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJxdWlja2JpdGVfdXNlcjAyIiwiaWF0IjoxNzk0ODkyNDU5LCJleHAiOjE3OTQ5Nzg4NTl9.3b9tCWrNBLK-HcAtY7A4l8FXw3wgaWe_nbZeycGmVuQ"
+
+  cloud:
+    gateway:
+      globalcors:
+        add-to-simple-url-handler-mapping: true
+        cors-configurations:
+          '[/**]':
+            allowedOrigins:
+              - "http://localhost:5173"
+              - "http://localhost:5174"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowedHeaders:
+              - "*"
+            maxAge: 3600
+
+      routes:
+
+        # Order Service - root
+        - id: order-service-root
+          uri: lb://ORDER-SERVICE
+          predicates:
+            - Path=/orders
+          filters:
+            - SetPath=/api/orders
+
+        # Order Service - individual endpoints
+        - id: order-service
+          uri: lb://ORDER-SERVICE
+          predicates:
+            - Path=/orders/**
+          filters:
+            - 'RewritePath=/orders/(?<segment>.*), /api/orders/${segment}'
+
+        # Auth Service
+        - id: auth-service
+          uri: lb://AUTH-SERVICE
+          predicates:
+            - Path=/auth/**
+
+        # Payment Service - root
+        - id: payment-service-root
+          uri: lb://PAYMENT-SERVICE
+          predicates:
+            - Path=/payments
+          filters:
+            - SetPath=/api/payments
+
+        # Payment Service - individual endpoints
+        - id: payment-service
+          uri: lb://PAYMENT-SERVICE
+          predicates:
+            - Path=/payments/**
+          filters:
+            - 'RewritePath=/payments/(?<segment>.*), /api/payments/${segment}'
+
+        # Restaurant Service - root
+        - id: restaurant-service-root
+          uri: lb://RESTAURANT-SERVICE
+          predicates:
+            - Path=/restaurants
+          filters:
+            - SetPath=/api/restaurants
+
+        # Restaurant Service - individual endpoints
+        - id: restaurant-service
+          uri: lb://RESTAURANT-SERVICE
+          predicates:
+            - Path=/restaurants/**
+          filters:
+            - 'RewritePath=/restaurants/(?<segment>.*), /api/restaurants/${segment}'
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+
+  instance:
+    prefer-ip-address: true
